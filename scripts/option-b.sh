@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 image=${1:?Pass the full GHCR image tag from llm-image}
+if [[ $(docker info --format "{{.CgroupDriver}}") == none ]]; then
+  echo "Docker cannot enforce the requested CPU and memory limits." >&2
+  exit 1
+fi
 docker pull "$image"
 start=$SECONDS
 docker run -d --name ai381-llm --cpus 2 --memory 4g -p 127.0.0.1:8003:11434 "$image"

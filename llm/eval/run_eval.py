@@ -1,6 +1,6 @@
 """Lab 6: evaluate the agent on your golden set, and fail when the quality is too low.
 
-    python -m llm.eval.run_eval                       # llm/eval/golden.jsonl, threshold 0.7
+    python -m llm.eval.run_eval                       # llm/eval/golden.jsonl, threshold 0.75
     python -m llm.eval.run_eval --threshold 0.8 --no-judge
     python -m llm.eval.run_eval --types rag,refusal          # skip the questions that need your churn service
 
@@ -55,7 +55,7 @@ def judge(client, model: str, question: str, expected: list[str], answer: str) -
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--golden", default=str(HERE / "golden.jsonl"))
-    ap.add_argument("--threshold", type=float, default=0.7)
+    ap.add_argument("--threshold", type=float, default=0.75)
     ap.add_argument("--no-judge", action="store_true", help="exact match only")
     ap.add_argument("--types", default="", help="only these question types, for example rag,refusal (default: all)")
     ap.add_argument("--out", default="reports/llm_eval.json")
@@ -64,15 +64,30 @@ def main() -> int:
     rows = [json.loads(line) for line in Path(a.golden).read_text(encoding="utf-8").splitlines() if line.strip()]
     if a.types:
         rows = [r for r in rows if r["type"] in a.types.split(",")]
+    if not rows:
+        ap.error("No matching questions")
     client = agent.get_client()
     model = settings.model()
     results = []
     for row in rows:
         out = agent.answer(row["question"], client=client, model=model)
         ok = exact(out["answer"], row["expected"])
+        if row["type"] == "tool":
+            ok = ok and any(c["name"] == "predict_churn" and "churn_probability" in c["result"] for c in out["tool_calls"])
+        elif row["type"] == "refusal":
+            ok = ok and bool(out.get("refused"))
         score = None if a.no_judge else judge(client, model, row["question"], row["expected"], out["answer"])
         results.append(
-            {"id": row["id"], "lang": row["lang"], "type": row["type"], "exact": ok, "judge": score, "answer": out["answer"]}
+            {
+                "id": row["id"],
+                "lang": row["lang"],
+                "type": row["type"],
+                "exact": ok,
+                "judge": score,
+                "answer": out["answer"],
+                "sources": out["sources"],
+                "tool_calls": out["tool_calls"],
+            }
         )
         shown = "-" if score is None else score
         print(f"{row['id']:5s} {row['type']:8s} {row['lang']}  exact={'yes' if ok else 'NO '}  judge={shown}")
@@ -84,8 +99,11 @@ def main() -> int:
         mine = [r["exact"] for r in results if r["lang"] == lang]
         by_lang[lang] = sum(mine) / len(mine)
     summary = {
-        "questions": len(results), "exact_match": exact_rate, "judge": judge_rate,
-        "exact_by_language": by_lang, "threshold": a.threshold,
+        "questions": len(results),
+        "exact_match": exact_rate,
+        "judge": judge_rate,
+        "exact_by_language": by_lang,
+        "threshold": a.threshold,
     }
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     report = json.dumps({"summary": summary, "results": results}, ensure_ascii=False, indent=2)

@@ -1,0 +1,36 @@
+{
+  "description": "MLflow smoke check with FakeClient and real FastAPI model. No LLM tokens generated.",
+  "spans": [
+    {
+      "name": "answer",
+      "type": "AGENT",
+      "duration_ms": 66.21597
+    },
+    {
+      "name": "retrieve",
+      "type": "RETRIEVER",
+      "duration_ms": 11.150605
+    },
+    {
+      "name": "predict_churn",
+      "type": "TOOL",
+      "duration_ms": 21.808121
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "predict_churn",
+      "arguments": {
+        "tenure_months": 5,
+        "monthly_charges": 89.9,
+        "contract": "month-to-month",
+        "internet_service": "fiber",
+        "support_calls": 3
+      },
+      "result": {
+        "churn_probability": 0.827,
+        "model_version": "local"
+      }
+    }
+  ]
+}

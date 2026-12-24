@@ -29,16 +29,21 @@ calculator before you quote a number: prices and free grants change.
 - AKS starts to pay off with many services, steady traffic, or needs that Container Apps cannot meet (custom operators, GPUs, service mesh).
 - The biggest saving on AKS would be the cluster autoscaler plus spot nodes for non-critical work.
 
-## Lab 6: the LLM (Qwen on Ollama; the cloud size is qwen2.5:3b on CPU)
+## Lab 6 — Qwen on Ollama, Option B
 
-Fill this table from `python -m llm.benchmark` (laptop, your model on CPU or GPU) and the cloud-size run
-(the `llm-deploy` workflow summary on Azure, or the benchmark against port 8003 on your laptop).
+The laptop runs the model selected by `llm.choose_model`. The comparison uses the GHCR image with qwen2.5:3b on 2 vCPU and 4 GiB. Both tests use eight streaming requests per level after warm-up. TTFT measures time to first token. Throughput counts generated tokens across all requests divided by total elapsed time.
 
-| Where | Concurrency | Total tokens/s | Cost while running | $ per 1M tokens |
-|---|---|---|---|---|
-| Laptop (write your model, CPU or GPU) | 4 | measured | electricity only | about 0 |
-| Cloud size, 2 vCPU / 4 GiB (Container Apps, or your laptop) | 4 | measured | about $0.216 per hour | 0.216 / (tokens per second × 3600) × 1,000,000 |
-| Hosted API (for comparison) | n/a | n/a | per token | from the provider's price page |
+<!-- lab6-results -->
+No live benchmark yet. Run the two measurements in README.md to populate the table.
 
-Scale to zero means the cloud LLM costs nothing while idle, but the first request after idle waits
-for a cold start (minutes for a large image): that trade-off belongs in your reflection.
+| Environment | Concurrency | Median TTFT (s) | Worst TTFT (s) | Tokens/s | USD / 1M generated tokens |
+|---|---:|---:|---:|---:|---:|
+| Laptop | 1 | — | — | — | — |
+| Laptop | 4 | — | — | — | — |
+| Option B | 1 | — | — | — | — |
+| Option B | 4 | — | — | — | — |
+<!-- end-results -->
+
+The lab's Azure Container Apps active rate for this size is $0.216/hour. At sustained throughput T, the estimate is 0.216 × 1,000,000 / (3600 × T) = **$60 / T** per million generated tokens. This is a rental comparison. Local electricity and hardware costs are unmeasured. A hosted API can cost less for occasional requests when idle server time makes the effective cost per token high.
+
+The cold-start timer excludes pulling the image and stops when the model appears in the API. Loading weights on the first inference can add more delay. Scale-to-zero saves idle compute costs at the expense of startup latency. With two parallel slots, four simultaneous requests can queue even when total throughput increases.
