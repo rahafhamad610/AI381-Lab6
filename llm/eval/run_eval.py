@@ -17,6 +17,7 @@ The exit code is 1 when the exact-match rate or the judge score is below --thres
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -66,6 +67,8 @@ def main() -> int:
         rows = [r for r in rows if r["type"] in a.types.split(",")]
     if not rows:
         ap.error("No matching questions")
+    if os.getenv("MLFLOW_TRACKING_URI"):
+        agent.setup_tracing()
     client = agent.get_client()
     model = settings.model()
     results = []
