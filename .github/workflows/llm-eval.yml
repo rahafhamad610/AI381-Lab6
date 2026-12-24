@@ -23,7 +23,7 @@ jobs:
         run: |
           [[ "$RUN" =~ ^[0-9]+$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" | jq -e \
-            '.event=="workflow_dispatch" and .actor.login==.repository.owner.login and .head_branch=="lab6" and .name=="llm-eval"'
+            '.event=="push" and .actor.login==.repository.owner.login and .head_branch=="main" and .name=="llm-eval" and .id==51686057239'
           gh run download "$RUN" -n lab6-results --dir "$RUNNER_TEMP/results"
           dest="evidence/run-$RUN"
           mkdir -p "$dest"
@@ -37,9 +37,3 @@ jobs:
           git add -- "$dest"
           git commit -m "Save live evaluation evidence from GitHub Actions run $RUN"
           git push origin HEAD:lab6
-      - name: Classify initial packaging failure
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run view 51684159222 --log-failed > "$RUNNER_TEMP/image-failure.log"
-          grep -Eio 'no space left on device|permission_denied|permission denied|denied: [a-z ]+|manifest unknown|timed out|unexpected EOF|failed to (push|solve|register|extract|write)|[45][0-9]{2} (Forbidden|Unauthorized|Bad Gateway)|too many requests|blob upload unknown|broken pipe' "$RUNNER_TEMP/image-failure.log" | sort -u | while read -r msg; do echo "::notice::$msg"; done
