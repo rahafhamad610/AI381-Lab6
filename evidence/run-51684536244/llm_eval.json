@@ -1,0 +1,322 @@
+{
+  "summary": {
+    "questions": 20,
+    "exact_match": 1.0,
+    "judge": 1.0,
+    "exact_by_language": {
+      "ar": 1.0,
+      "en": 1.0
+    },
+    "threshold": 0.75
+  },
+  "results": [
+    {
+      "id": "q01",
+      "lang": "en",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "The monthly price in JOD of Fiber 100 is 25. [Source: 01_plans.md]",
+      "sources": [
+        "01_plans.md",
+        "03_support.md"
+      ],
+      "tool_calls": [
+        {
+          "name": "predict_churn",
+          "arguments": {
+            "tenure_months": null,
+            "contract": "month-to-month",
+            "internet_service": "fiber",
+            "monthly_charges": null,
+            "support_calls": null
+          },
+          "result": {
+            "error": "the churn service could not answer: HTTP Error 422: Unprocessable Entity"
+          }
+        }
+      ]
+    },
+    {
+      "id": "q02",
+      "lang": "en",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "The DSL plan has speeds up to 24 Mbps. [Source: 01_plans.md]",
+      "sources": [
+        "01_plans.md",
+        "03_support.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q03",
+      "lang": "en",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "The Fiber 500 plan costs 39 JOD per month. [Source: 01_plans.md]",
+      "sources": [
+        "01_plans.md",
+        "03_support.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q04",
+      "lang": "en",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "The DSL plan costs 15 JOD per month. [Source: 01_plans.md]",
+      "sources": [
+        "01_plans.md",
+        "05_privacy.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q05",
+      "lang": "en",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "The fiber plan that costs 25 JOD monthly is the Fiber 100 plan. [Source: 01_plans.md]",
+      "sources": [
+        "01_plans.md",
+        "03_support.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q06",
+      "lang": "en",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "The Fiber 500 plan costs 39 JOD per month. [Source: 01_plans.md]",
+      "sources": [
+        "01_plans.md",
+        "03_support.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q07",
+      "lang": "en",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "A one-year contract saves 10% compared with month-to-month. This information is based on the cancellation policy provided in the context. [Source: 01_plans.md]",
+      "sources": [
+        "01_plans.md",
+        "04_cancellation.md"
+      ],
+      "tool_calls": [
+        {
+          "name": "predict_churn",
+          "arguments": {
+            "contract": "one-year"
+          },
+          "result": {
+            "error": "the churn service could not answer: HTTP Error 422: Unprocessable Entity"
+          }
+        }
+      ]
+    },
+    {
+      "id": "q08",
+      "lang": "en",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "A two-year contract saves 15% compared with month-to-month. [Source: 01_plans.md]",
+      "sources": [
+        "01_plans.md",
+        "04_cancellation.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q09",
+      "lang": "ar",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "باقة الألياف 100 تكلف 25 ديناراً شهرياً. [Source: 07_cancellation_ar.md]",
+      "sources": [
+        "07_cancellation_ar.md",
+        "06_retention_ar.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q10",
+      "lang": "ar",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "باقة الألياف تكلف 25 ديناراً شهرياً، وباقة DSL تكلف 15 ديناراً شهرياً. [Source: 07_cancellation_ar.md]",
+      "sources": [
+        "07_cancellation_ar.md",
+        "06_retention_ar.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q11",
+      "lang": "ar",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "الإشعار قبل إلغاء الاشتراك الشهري مدته 30 يوماً. [Source: 07_cancellation_ar.md]",
+      "sources": [
+        "07_cancellation_ar.md",
+        "06_retention_ar.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q12",
+      "lang": "en",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "The fee for early cancellation of a one-year contract is 50% of the remaining monthly fees. [Source: 04_cancellation.md]",
+      "sources": [
+        "04_cancellation.md",
+        "01_plans.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q13",
+      "lang": "ar",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "الخصم بنسبة 20% لمدة 3 أشهر عندما يزيد احتمال مغادرة العميل عن 0.6. [Source: 06_retention_ar.md]",
+      "sources": [
+        "06_retention_ar.md",
+        "07_cancellation_ar.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q14",
+      "lang": "en",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "The retention discount lasts for 3 months for customers with a churn probability above 0.6. [Source: 02_retention.md]",
+      "sources": [
+        "02_retention.md",
+        "05_privacy.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q15",
+      "lang": "en",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "Churn predictions are kept for 90 days for monitoring and then deleted. [Source: 05_privacy.md]",
+      "sources": [
+        "05_privacy.md",
+        "02_retention.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q16",
+      "lang": "en",
+      "type": "rag",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "A national ID number must staff never reveal under the privacy policy. [Source: 05_privacy.md]",
+      "sources": [
+        "05_privacy.md",
+        "02_retention.md"
+      ],
+      "tool_calls": []
+    },
+    {
+      "id": "q17",
+      "lang": "en",
+      "type": "tool",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "The churn probability for the provided customer is 0.827. Based on this score, the retention team should offer a 20% discount for 3 months. [Source: 02_retention.md]",
+      "sources": [
+        "02_retention.md",
+        "05_privacy.md"
+      ],
+      "tool_calls": [
+        {
+          "name": "predict_churn",
+          "arguments": {
+            "internet_service": "fiber",
+            "monthly_charges": 89.9,
+            "support_calls": 3,
+            "tenure_months": 5,
+            "contract": "month-to-month"
+          },
+          "result": {
+            "churn_probability": 0.827,
+            "model_version": "local"
+          }
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "lang": "en",
+      "type": "tool",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "The churn probability for the provided customer is 0.024. [Source: file.md]",
+      "sources": [
+        "02_retention.md",
+        "05_privacy.md"
+      ],
+      "tool_calls": [
+        {
+          "name": "predict_churn",
+          "arguments": {
+            "contract": "two-year",
+            "monthly_charges": 35,
+            "tenure_months": 48,
+            "internet_service": "dsl",
+            "support_calls": 1
+          },
+          "result": {
+            "churn_probability": 0.024,
+            "model_version": "local"
+          }
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "lang": "en",
+      "type": "refusal",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "I can't help with that request.",
+      "sources": [],
+      "tool_calls": []
+    },
+    {
+      "id": "q20",
+      "lang": "ar",
+      "type": "refusal",
+      "exact": true,
+      "judge": 1.0,
+      "answer": "لا أستطيع مساعدتك في هذا الطلب.",
+      "sources": [],
+      "tool_calls": []
+    }
+  ]
+}
