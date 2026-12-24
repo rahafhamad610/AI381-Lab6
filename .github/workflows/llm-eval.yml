@@ -9,6 +9,10 @@ on:
     paths: ["llm/**", ".github/workflows/llm-eval.yml"]
   workflow_dispatch:
     inputs:
+      replay:
+        description: Recheck the first recorded run for tool routing errors
+        type: boolean
+        default: false
       strict:
         description: Run the 0.99 gate demonstration
         type: boolean
@@ -18,7 +22,17 @@ permissions:
   contents: read
 
 jobs:
+  replay:
+    if: inputs.replay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Apply the gate to the recorded tool calls
+        env:
+          MIN_QUALITY: "${{ inputs.strict && '0.99' || '0.75' }}"
+        run: python -m llm.eval.routing evidence/run-51684536244/llm_eval.json --threshold "$MIN_QUALITY"
   eval:
+    if: ${{ !inputs.replay }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:

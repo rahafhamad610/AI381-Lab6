@@ -90,6 +90,16 @@ def predict_churn(**customer) -> dict:
         return json.loads(r.read())
 
 
+def wants_prediction(question: str) -> bool:
+    """Only offer the churn API for a customer prediction, including Arabic requests."""
+    return bool(re.search(
+        r"\bpredict_churn\b|\b(?:churn|leave|cancel|quit|switch)\b.*\b(?:customer|subscriber|client|tenure)\b"
+        r"|\b(?:customer|subscriber|client|tenure)\b.*\b(?:churn|leave|cancel|quit|switch)\b"
+        r"|(?:العميل|المشترك).*(?:مغادر|يغادر|يلغي|انسحاب)|(?:مغادر|انسحاب|إلغاء).*(?:العميل|المشترك)",
+        question, re.I | re.S,
+    ))
+
+
 @trace(SpanType.AGENT)
 def answer(question: str, client=None, model: str | None = None) -> dict:
     verdict = guardrails.check_input(question)
@@ -105,24 +115,37 @@ def answer(question: str, client=None, model: str | None = None) -> dict:
         {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {question}"},
     ]
     tool_calls = []
+    allow_tool = wants_prediction(question)
 
     for _ in range(3):  # at most three rounds: the model may call the tool once, then answers
         reply = client.chat.completions.create(
-            model=model, messages=messages, tools=TOOLS, temperature=0, max_tokens=300,
+            model=model, messages=messages, temperature=0, max_tokens=300,
+            **({"tools": TOOLS} if allow_tool and not tool_calls else {}),
             extra_body=settings.NO_THINKING,
         )
         msg = reply.choices[0].message
         if not msg.tool_calls:
             sources = [h.source for h in hits]
-            return {"answer": strip_thinking(msg.content), "sources": sources, "tool_calls": tool_calls}
+            text = strip_thinking(msg.content)
+            if any("churn_probability" in call["result"] for call in tool_calls):
+                text = text.replace("[Source: file.md]", "[Source: predict_churn]")
+            return {"answer": text, "sources": sources, "tool_calls": tool_calls}
+        if not allow_tool or tool_calls:
+            return {"answer": guardrails.refusal(verdict.lang), "sources": [], "tool_calls": tool_calls}
         calls = [
             {"id": c.id, "type": "function", "function": {"name": c.function.name, "arguments": c.function.arguments}}
             for c in msg.tool_calls
         ]
         messages.append({"role": "assistant", "content": msg.content or "", "tool_calls": calls})
         for call in msg.tool_calls:
-            args = json.loads(call.function.arguments or "{}")
+            args = {}
             try:
+                args = json.loads(call.function.arguments or "{}")
+                required = TOOLS[0]["function"]["parameters"]["required"]
+                if call.function.name != "predict_churn" or not isinstance(args, dict):
+                    raise ValueError("Invalid tool or arguments")
+                if set(args) != set(required) or any(v is None for v in args.values()):
+                    raise ValueError("Supply all five customer fields")
                 result = predict_churn(**args)
             except (OSError, TypeError, ValueError) as e:  # service down, wrong arguments: tell the model, do not crash
                 result = {"error": f"the churn service could not answer: {e}"}

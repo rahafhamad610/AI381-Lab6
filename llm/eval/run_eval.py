@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 
 from llm import agent, settings
+from llm.eval.routing import routing_rate
 
 HERE = Path(__file__).parent
 ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
@@ -101,7 +102,9 @@ def main() -> int:
     for lang in {r["lang"] for r in results}:
         mine = [r["exact"] for r in results if r["lang"] == lang]
         by_lang[lang] = sum(mine) / len(mine)
+    routing = routing_rate(results)
     summary = {
+        "tool_routing": routing,
         "questions": len(results),
         "exact_match": exact_rate,
         "judge": judge_rate,
@@ -122,7 +125,7 @@ def main() -> int:
     except Exception as err:  # MLflow is optional here: CI may not have a tracking server
         print("MLflow logging skipped:", err)
 
-    failed = exact_rate < a.threshold or (judge_rate is not None and judge_rate < a.threshold)
+    failed = min(exact_rate, routing) < a.threshold or (judge_rate is not None and judge_rate < a.threshold)
     print("FAILED: quality below the threshold" if failed else "PASSED")
     return 1 if failed else 0
 

@@ -20,3 +20,17 @@ def test_golden_set():
             assert any(exact(hit.text, row["expected"]) for hit in retrieve(question)), row["id"]
         elif row["type"] == "refusal":
             assert exact(guardrails.refusal(verdict.lang), row["expected"])
+
+
+def test_tool_routing_penalizes_failed_and_unnecessary_calls():
+    from llm.eval.routing import routing_rate
+
+    failed = {"name": "predict_churn", "result": {"error": "HTTP 422"}}
+    valid = {"name": "predict_churn", "result": {"churn_probability": 0.024}}
+    rows = [
+        {"id": "a", "type": "tool", "tool_calls": [valid]},
+        {"id": "b", "type": "tool", "tool_calls": [failed]},
+        {"id": "c", "type": "rag", "tool_calls": [valid]},
+        {"id": "d", "type": "rag", "tool_calls": []},
+    ]
+    assert routing_rate(rows) == 0.5

@@ -28,3 +28,19 @@ def test_agent_calls_the_churn_tool(monkeypatch):
     out = agent.answer("Will a month-to-month fiber customer with 5 months tenure leave?", client=FakeClient())
     assert out["tool_calls"][0]["name"] == "predict_churn"
     assert "0.71" in out["answer"]
+
+
+def test_prediction_intent():
+    assert not agent.wants_prediction("What is the monthly price in JOD of Fiber 100?")
+    assert not agent.wants_prediction("What percentage does a one-year contract save compared with month-to-month?")
+    assert agent.wants_prediction("How likely is this customer to leave?")
+    assert agent.wants_prediction("ما احتمال مغادرة هذا العميل؟")
+
+
+def test_no_unrequested_tool(monkeypatch):
+    def unexpected(**_):
+        raise AssertionError("unexpected API call")
+
+    monkeypatch.setattr(agent, "predict_churn", unexpected)
+    out = agent.answer("Can I leave my router on overnight?", client=FakeClient())
+    assert not out["tool_calls"]
