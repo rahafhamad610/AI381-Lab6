@@ -24,11 +24,24 @@ jobs:
           df -h /
       - name: Image name from the commit
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-llm:${GITHUB_SHA::7}" >> "$GITHUB_ENV"
-      - name: Build and push (the model download makes the first build slow)
+      - name: Sign in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build CPU runtime and verify Qwen
+        shell: bash
         run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker build -f llm/Dockerfile -t "$IMAGE" llm
-          docker push "$IMAGE"
+          docker build --progress plain -f llm/Dockerfile -t "$IMAGE" llm 2>&1 | tee /tmp/build.log
+      - name: Publish CPU image
+        shell: bash
+        run: |
+          docker push "$IMAGE" 2>&1 | tee /tmp/push.log
+      - name: Report the failed operation
+        if: failure()
+        run: |
+          for log in /tmp/build.log /tmp/push.log; do
+            if test -s "$log"; then
+              echo "::error::$(tail -c 1200 "$log" | tr '\r\n' ' ' | sed 's/[?][^ ]*/[redacted]/g')"
+            fi
+          done
       - name: Where to find it
         run: |
           {
@@ -40,5 +53,7 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Benchmark the published image on a limited runner container
-        run: bash scripts/option-b.sh "$IMAGE" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          bash scripts/option-b.sh "$IMAGE" | tee option-b.log -a "$GITHUB_STEP_SUMMARY"
+          grep -E '^Model list ready|^[|] [14] ' option-b.log | while read -r row; do echo "::notice::$row"; done
         shell: bash
