@@ -1,74 +1,45 @@
 name: llm-eval
-
 on:
-  push:
-    branches: [main]
-    paths: ["llm/**", "src/**", "requirements*.txt", "scripts/*ci*", ".github/workflows/llm-eval.yml"]
-  pull_request:
-    branches: [main]
-    paths: ["llm/**", ".github/workflows/llm-eval.yml"]
   workflow_dispatch:
     inputs:
-      strict:
-        description: Run the 0.99 gate demonstration
-        type: boolean
-        default: false
-
+      run:
+        type: string
+        required: true
 permissions:
-  contents: read
-
+  actions: read
+  contents: write
 jobs:
-  eval:
+  collect:
+    if: github.actor == github.repository_owner && github.ref == 'refs/heads/lab6-export'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      MLFLOW_TRACKING_URI: sqlite:///lab6-ci.db
-      MLFLOW_ENABLE_ASYNC_TRACE_LOGGING: "false"
-      LLM_MODEL: qwen2.5:3b
-      LLM_BASE_URL: http://localhost:8001/v1
-      CHURN_API_URL: http://localhost:8080
-      MIN_QUALITY: "${{ inputs.strict && '0.99' || '0.75' }}"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          python-version: "3.12"
-      - run: pip install -r requirements-dev.txt -r requirements-llm.txt playwright==1.56.0
-      - name: Test the churn API, retrieval, guardrails and agent logic
-        run: python -m pytest -q
-      - name: Train the churn service and start the CPU gateway
+          ref: lab6
+      - name: Collect only the selected public lab outputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
         run: |
-          python -m src.train.train
-          python -m uvicorn src.app.main:app --port 8080 > /tmp/api.log 2>&1 &
-          docker compose -f llm/docker-compose.yml up -d
-          docker wait "$(docker compose -f llm/docker-compose.yml ps -aq model-pull)" | grep -x 0
-          curl -fsS --retry 10 --retry-all-errors "$LLM_BASE_URL/models" | grep -F "$LLM_MODEL"
-          curl -fsS "$CHURN_API_URL/predict" -H "Content-Type: application/json" -d @sample_request.json
-      - name: Start runner monitoring and MLflow
-        if: ${{ !inputs.strict }}
-        run: bash scripts/observe-ci.sh
-      - name: Evaluate all questions including live tool requests
-        run: python -m llm.eval.run_eval --threshold "$MIN_QUALITY"
-      - name: Measure the runner baseline through the gateway
-        if: always() && !inputs.strict && hashFiles('reports/llm_eval.json') != ''
-        shell: bash
-        run: python -m llm.benchmark | tee reports/runner.log
-      - name: Capture live MLflow and Grafana evidence
-        if: always() && !inputs.strict && hashFiles('reports/llm_eval.json') != ''
-        run: python scripts/capture_ci.py
-      - name: Retain lab evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: lab6-results
-          path: reports/
-          if-no-files-found: error
-      - name: Publish the report even when the gate fails
-        if: always()
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" | jq -e \
+            '.event=="workflow_dispatch" and .actor.login==.repository.owner.login and .head_branch=="lab6" and .name=="llm-eval"'
+          gh run download "$RUN" -n lab6-results --dir "$RUNNER_TEMP/results"
+          dest="evidence/run-$RUN"
+          mkdir -p "$dest"
+          for item in dashboard.png trace.png gateway.prom prometheus.json llm_eval.json runner.log; do
+            src="$RUNNER_TEMP/results/$item"
+            if [[ -f "$src" && ! -L "$src" ]]; then cp "$src" "$dest/"; fi
+          done
+          jq -e '.summary.questions==20' "$dest/llm_eval.json"
+          git config user.name rahafhamad610
+          git config user.email rahafhamad610@users.noreply.github.com
+          git add -- "$dest"
+          git commit -m "Save live evaluation evidence from GitHub Actions run $RUN"
+          git push origin HEAD:lab6
+      - name: Classify initial packaging failure
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if test -f reports/llm_eval.json; then
-            echo '```json' >> "$GITHUB_STEP_SUMMARY"
-            cat reports/llm_eval.json | tee -a "$GITHUB_STEP_SUMMARY"
-            printf '\n```\n' >> "$GITHUB_STEP_SUMMARY"
-          fi
-          docker compose -f llm/docker-compose.yml down
+          gh run view 51684159222 --log-failed > "$RUNNER_TEMP/image-failure.log"
+          grep -Eio 'no space left on device|permission_denied|permission denied|denied: [a-z ]+|manifest unknown|timed out|unexpected EOF|failed to (push|solve|register|extract|write)|[45][0-9]{2} (Forbidden|Unauthorized|Bad Gateway)|too many requests|blob upload unknown|broken pipe' "$RUNNER_TEMP/image-failure.log" | sort -u | while read -r msg; do echo "::notice::$msg"; done
