@@ -1,0 +1,39 @@
+name: Option B comparison
+on: workflow_dispatch
+permissions:
+  contents: read
+  packages: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      IMAGE: ghcr.io/rahafhamad610/ai381-lab6-llm:7d1f2f1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Pull the published CPU image
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$IMAGE"
+          echo "::notice::$(nproc) logical CPUs, $(free -m | awk '/Mem:/{print $2}') MiB RAM, $(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")"
+      - name: Baseline through the gateway
+        shell: bash
+        run: |
+          docker run -d --name baseline -p 127.0.0.1:11434:11434 "$IMAGE"
+          python3 -m llm.gateway &
+          gateway=$!
+          curl -fsS --retry 30 --retry-all-errors --retry-delay 1 localhost:8001/v1/models | grep -F qwen2.5:3b
+          python3 -m llm.benchmark --model qwen2.5:3b | tee baseline.log
+          kill "$gateway"
+          docker stop baseline
+          grep -E '^[|] [14] ' baseline.log | while read -r row; do echo "::notice::baseline $row"; done
+      - name: Published image at 2 CPUs and 4 GiB
+        shell: bash
+        run: |
+          bash scripts/option-b.sh "$IMAGE" | tee limited.log
+          docker inspect --format '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}' ai381-llm | grep -x '2000000000 4294967296'
+          grep -E '^Model list ready|^[|] [14] ' limited.log | while read -r row; do echo "::notice::limited $row"; done
+          for mode in baseline limited; do
+            echo "### $mode" >> "$GITHUB_STEP_SUMMARY"
+            grep '^|' "$mode.log" >> "$GITHUB_STEP_SUMMARY"
+          done
