@@ -33,16 +33,42 @@ calculator before you quote a number: prices and free grants change.
 
 The laptop runs the model selected by `llm.choose_model`. The comparison uses the GHCR image with qwen2.5:3b on 2 vCPU and 4 GiB. Both tests use eight streaming requests per level after warm-up. TTFT measures time to first token. Throughput counts generated tokens across all requests divided by total elapsed time.
 
-<!-- lab6-results -->
-No live benchmark yet. Run the two measurements in README.md to populate the table.
+### Final measurements on main
+
+The [image workflow](https://github.com/rahafhamad610/AI381-Lab6/actions/runs/51686057282) published `ghcr.io/rahafhamad610/ai381-lab6-llm:7d1f2f1`. The model list was ready in **7 seconds** at `http://localhost:8003/v1/models` on the runner. The [gateway benchmark](evidence/run-51686057239/runner.log) ran on a separate GitHub-hosted CPU machine. Neither measurement represents a student laptop.
 
 | Environment | Concurrency | Median TTFT (s) | Worst TTFT (s) | Tokens/s | USD / 1M generated tokens |
 |---|---:|---:|---:|---:|---:|
-| Laptop | 1 | — | — | — | — |
-| Laptop | 4 | — | — | — | — |
-| Option B | 1 | — | — | — | — |
-| Option B | 4 | — | — | — | — |
+| Runner through gateway | 1 | 0.09 | 0.09 | 12.7 | — |
+| Runner through gateway | 4 | 13.36 | 13.72 | 14.9 | — |
+| Option B, 2 vCPU / 4 GiB | 1 | 0.06 | 0.07 | 17.1 | 3.50 |
+| Option B, 2 vCPU / 4 GiB | 4 | 9.56 | 9.71 | 20.9 | 2.87 |
+
+At concurrency four, estimated cost fell by 18% while median time to first token increased by 9.50 seconds. For interactive support, limiting concurrent requests would reduce waiting. For batch jobs the higher aggregate throughput is more useful. The different CPUs and gateway paths prevent attributing the speed difference between machines solely to the resource limits.
+
+### Earlier GitHub-hosted CPU measurements
+
+The [gateway baseline](https://github.com/rahafhamad610/AI381-Lab6/actions/runs/51684536244) and the [limited container](https://github.com/rahafhamad610/AI381-Lab6/actions/runs/51685052703) ran on separate Linux runners. Hardware and gateway overhead can differ between runs. Both served qwen2.5:3b. The limited image was `ghcr.io/rahafhamad610/ai381-lab6-llm:96dcb9d`. Its model list was ready after **7 seconds** on port 8003.
+
+| Environment | Concurrency | Median TTFT (s) | Worst TTFT (s) | Tokens/s | USD / 1M generated tokens |
+|---|---:|---:|---:|---:|---:|
+| Runner through gateway | 1 | 0.08 | 0.09 | 12.9 | — |
+| Runner through gateway | 4 | 13.44 | 13.81 | 14.7 | — |
+| Option B, 2 vCPU / 4 GiB | 1 | 0.11 | 0.12 | 9.2 | 6.52 |
+| Option B, 2 vCPU / 4 GiB | 4 | 20.74 | 21.33 | 9.4 | 6.40 |
+
+The limited server gained only 0.2 tokens/s at concurrency four while the median first token took an extra 20.63 seconds. For an interactive support agent, a small saving per million tokens would be a poor reason to accept that delay. The benchmark calculates costs before rounding throughput to one decimal place.
+
+### Laptop replication
+
+<!-- lab6-results -->
+Run `bash scripts/laptop.sh` from the activated environment on the laptop to fill this section. The script records the actual model, both runs and the container start time.
+
+| Environment | Concurrency | Median TTFT (s) | Worst TTFT (s) | Tokens/s | USD / 1M generated tokens |
+|---|---:|---:|---:|---:|---:|
 <!-- end-results -->
+
+### Price assumptions
 
 The lab's Azure Container Apps active rate for this size is $0.216/hour. At sustained throughput T, the estimate is 0.216 × 1,000,000 / (3600 × T) = **$60 / T** per million generated tokens. This is a rental comparison. Local electricity and hardware costs are unmeasured. A hosted API can cost less for occasional requests when idle server time makes the effective cost per token high.
 

@@ -33,7 +33,8 @@ def main():
     start = text.index("<!-- lab6-results -->") + len("<!-- lab6-results -->")
     header = text[text.index("| Environment |", start):].splitlines()[:2]
     end = text.index("<!-- end-results -->", start)
-    summary = f"\nOption B model list ready after {cold[1]} seconds.\n\n"
+    image = f" with `{sys.argv[2]}`" if len(sys.argv) > 2 else ""
+    summary = f"\nOption B{image} model list ready after {cold[1]} seconds.\n\n"
     path.write_text(text[:start] + summary + "\n".join(header + rows) + "\n" + text[end:])
 
 

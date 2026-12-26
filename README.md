@@ -2,6 +2,13 @@
 
 Based on the supplied Lab 6 starter including the Lab 5 churn service. The active workflows build the GHCR image and evaluate Qwen. Unused Azure, infrastructure and earlier lab workflows are archived in `examples/workflows/`. See [starter notes](STARTER.md) and [cost comparison](COST.md).
 
+## Verified results
+
+- [Image run](https://github.com/rahafhamad610/AI381-Lab6/actions/runs/51686057282) and [benchmark tables](COST.md). The 2 vCPU, 4 GiB container served qwen2.5:3b on port 8003. It reached 20.9 generated tokens/s at concurrency four.
+- [Evaluation run](https://github.com/rahafhamad610/AI381-Lab6/actions/runs/51686057239) and [full report](evidence/run-51686057239/llm_eval.json). All 15 English and 5 Arabic questions passed exact matching. The normalized judge mean was 1.00. Both tool calls succeeded and the other 18 questions made no tool calls.
+- [MLflow trace](evidence/run-51686057239/trace.png). Question 18 took 14.05 seconds and used 1,000 tokens across retrieval, two completions and the prediction tool. The model returned 0.024 churn probability for the DSL customer and 0.827 for the fiber customer in question 17.
+- [Grafana panels](evidence/run-51686057239/dashboard.png) and [Prometheus samples](evidence/run-51686057239/prometheus.json). The runner scraped the gateway every five seconds. The final sample showed 12.6 tokens/s over one minute and 24.78 seconds p95 request latency over five minutes. This includes requests beyond the benchmark.
+
 ## 0. Prepare
 
 Run from the project root in Bash (WSL2 on Windows). Use Python 3.12 and Docker Compose with at least 5 GB RAM and 15 GB free disk. For monitoring, start the Lab 5 minikube stack first.
@@ -14,6 +21,8 @@ python -m pytest -q
 mkdir -p reports
 set -o pipefail
 ```
+
+For an automated alternative to steps 1 and 2, run `bash scripts/laptop.sh` from the activated environment. It pulls the verified image, selects hardware if needed, measures both modes, writes the laptop section of COST.md and restores the gateway. Docker must support CPU and memory limits. On Apple Silicon, start the Ollama app first. If the hardware selection is stale, run `python -m llm.choose_model` first.
 
 ## 1. Laptop
 
@@ -68,9 +77,11 @@ python -m llm.eval.run_eval --out evidence/llm_eval.json
 echo "$?"
 ```
 
-The 20 questions include five in Arabic, two tool requests and two refusals. Both exact match and mean normalized judge score must reach 0.75. This provisional floor requires 15 correct matches and a mean grade of 4/5. Check the first live baseline before deciding whether it is appropriate. Short substring matches can reward an answer quoting multiple prices. The same model judging itself can share its own mistakes. Compare English and Arabic misses against the retrieved files.
+Each score must reach 0.75. On 20 questions that requires 15 exact matches, 15 correct tool decisions and a mean judge grade of at least 4/5. This gate allows some model variability. A single privacy failure would still merit separate review.
 
-Actions → llm-eval publishes the full report in the job summary. Run again with strict selected for the 0.99 demonstration or change the threshold in a separate pull request. A perfect score still passes. Inspect the failure message to distinguish quality failures from startup problems.
+The [original report](evidence/run-51684536244/llm_eval.json) shows why answers alone were insufficient. Questions 1 and 7 received correct answers despite two unnecessary HTTP 422 errors. The agent now restricts tool use to prediction requests and checks the five fields before submitting them. The evaluator measures tool routing separately. Five Arabic questions are too few to establish language parity.
+
+The [original strict live run](https://github.com/rahafhamad610/AI381-Lab6/actions/runs/51685110416) passed before the routing check existed. To isolate the effect of the threshold, select **replay** in llm-eval. The original 18/20 routing decisions [pass at 0.75](https://github.com/rahafhamad610/AI381-Lab6/actions/runs/51686110084) and [fail at 0.99](https://github.com/rahafhamad610/AI381-Lab6/actions/runs/51686067224) with **strict** enabled. This comparison uses the same saved answers. Leave replay unchecked for fresh inference.
 
 ## 6–7. Safety and monitoring
 
