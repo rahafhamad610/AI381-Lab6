@@ -1,0 +1,36 @@
+# TYPE llm_requests_total counter
+llm_requests_total{model="qwen2.5:3b",status="ok"} 57.0
+# TYPE llm_prompt_tokens_total counter
+llm_prompt_tokens_total{model="qwen2.5:3b"} 10913.0
+# TYPE llm_generation_tokens_total counter
+llm_generation_tokens_total{model="qwen2.5:3b"} 2386.0
+# TYPE llm_request_latency_seconds histogram
+llm_request_latency_seconds_bucket{model="qwen2.5:3b",le="0.05"} 0
+llm_request_latency_seconds_bucket{model="qwen2.5:3b",le="0.1"} 0
+llm_request_latency_seconds_bucket{model="qwen2.5:3b",le="0.25"} 0
+llm_request_latency_seconds_bucket{model="qwen2.5:3b",le="0.5"} 0
+llm_request_latency_seconds_bucket{model="qwen2.5:3b",le="1"} 0
+llm_request_latency_seconds_bucket{model="qwen2.5:3b",le="2.5"} 2
+llm_request_latency_seconds_bucket{model="qwen2.5:3b",le="5"} 29
+llm_request_latency_seconds_bucket{model="qwen2.5:3b",le="10"} 45
+llm_request_latency_seconds_bucket{model="qwen2.5:3b",le="30"} 57
+llm_request_latency_seconds_bucket{model="qwen2.5:3b",le="60"} 57
+llm_request_latency_seconds_bucket{model="qwen2.5:3b",le="120"} 57
+llm_request_latency_seconds_bucket{model="qwen2.5:3b",le="+Inf"} 57
+llm_request_latency_seconds_sum{model="qwen2.5:3b"} 472.08154584199997
+llm_request_latency_seconds_count{model="qwen2.5:3b"} 57
+# TYPE llm_time_to_first_token_seconds histogram
+llm_time_to_first_token_seconds_bucket{model="qwen2.5:3b",le="0.05"} 0
+llm_time_to_first_token_seconds_bucket{model="qwen2.5:3b",le="0.1"} 8
+llm_time_to_first_token_seconds_bucket{model="qwen2.5:3b",le="0.25"} 10
+llm_time_to_first_token_seconds_bucket{model="qwen2.5:3b",le="0.5"} 10
+llm_time_to_first_token_seconds_bucket{model="qwen2.5:3b",le="1"} 11
+llm_time_to_first_token_seconds_bucket{model="qwen2.5:3b",le="2.5"} 11
+llm_time_to_first_token_seconds_bucket{model="qwen2.5:3b",le="5"} 11
+llm_time_to_first_token_seconds_bucket{model="qwen2.5:3b",le="10"} 11
+llm_time_to_first_token_seconds_bucket{model="qwen2.5:3b",le="30"} 17
+llm_time_to_first_token_seconds_bucket{model="qwen2.5:3b",le="60"} 17
+llm_time_to_first_token_seconds_bucket{model="qwen2.5:3b",le="120"} 17
+llm_time_to_first_token_seconds_bucket{model="qwen2.5:3b",le="+Inf"} 17
+llm_time_to_first_token_seconds_sum{model="qwen2.5:3b"} 82.39224244399998
+llm_time_to_first_token_seconds_count{model="qwen2.5:3b"} 17

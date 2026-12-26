@@ -1,0 +1,20 @@
+{
+  "Generated tokens per second": [
+    {
+      "metric": {},
+      "value": [
+        1798155267.782,
+        "12.600687310216921"
+      ]
+    }
+  ],
+  "LLM request latency p95": [
+    {
+      "metric": {},
+      "value": [
+        1798155267.783,
+        "24.77777777777778"
+      ]
+    }
+  ]
+}
