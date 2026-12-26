@@ -33,7 +33,22 @@ calculator before you quote a number: prices and free grants change.
 
 The laptop runs the model selected by `llm.choose_model`. The comparison uses the GHCR image with qwen2.5:3b on 2 vCPU and 4 GiB. Both tests use eight streaming requests per level after warm-up. TTFT measures time to first token. Throughput counts generated tokens across all requests divided by total elapsed time.
 
-### Final measurements on main
+### Same-runner comparison
+
+[GitHub Actions run 51891508210](https://github.com/rahafhamad610/AI381-Lab6/actions/runs/51891508210) used one Linux runner with 4 logical CPUs and 15,700 MiB of RAM. Both runs used the published CPU image `ghcr.io/rahafhamad610/ai381-lab6-llm:7d1f2f1`. The baseline ran through the gateway without container limits. The second test used port 8003 directly and verified Docker settings of 2 CPUs and 4 GiB.
+
+| Environment | Concurrency | Median TTFT (s) | Worst TTFT (s) | Tokens/s | USD / 1M generated tokens |
+|---|---:|---:|---:|---:|---:|
+| Runner gateway | 1 | 0.11 | 0.11 | 9.8 | — |
+| Runner gateway | 4 | 18.00 | 18.08 | 10.8 | — |
+| Option B | 1 | 0.11 | 0.11 | 9.8 | 6.14 |
+| Option B | 4 | 17.97 | 18.14 | 10.8 | 5.56 |
+
+The limited model list was ready within the first second (0 whole seconds recorded, excluding the pull). The first generation still needed a warm-up. At the precision shown, limiting resources did not change throughput in this trial. Increasing concurrency improved aggregate throughput by about 10%, but users waited nearly 18 seconds for the first token. The gateway paths differ, and one trial cannot isolate the effect of the CPU limit.
+
+To repeat, open Actions → Option B comparison → Run workflow on main. This is a cloud comparison. The laptop section below is reserved for physical device measurements.
+
+### Earlier separate-runner measurements on main
 
 The [image workflow](https://github.com/rahafhamad610/AI381-Lab6/actions/runs/51686057282) published `ghcr.io/rahafhamad610/ai381-lab6-llm:7d1f2f1`. The model list was ready in **7 seconds** at `http://localhost:8003/v1/models` on the runner. The [gateway benchmark](evidence/run-51686057239/runner.log) ran on a separate GitHub-hosted CPU machine. Neither measurement represents a student laptop.
 
